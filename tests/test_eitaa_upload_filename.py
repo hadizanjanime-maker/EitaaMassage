@@ -100,6 +100,27 @@ class EitaaUploadWorkflowTests(unittest.TestCase):
             (None, 135, 32),
         )
 
+    def test_photo_mode_uses_photo_media_instead_of_document(self):
+        client = FakeClient()
+        payload = b"fake png bytes"
+
+        with tempfile.TemporaryDirectory() as folder:
+            original = Path(folder) / "sample.png"
+            original.write_bytes(payload)
+
+            with (
+                patch.object(eitaa_client, "_secret", side_effect=lambda key: {
+                    "token": "test-token", "phone": "09123456789", "imei": "test-imei"
+                }[key]),
+                patch.object(eitaa_client, "_client", return_value=client),
+                patch.object(eitaa_client, "_resolve_contact", new=lambda *args: asyncio.sleep(0, result=object())),
+            ):
+                result = send_document("09111111111", original, "توضیح زیر عکس", "مشتری", as_document=False)
+
+        self.assertTrue(result["accepted"])
+        self.assertFalse(client.media.observed["as_document"])
+        self.assertEqual(client.media.observed["caption"], "توضیح زیر عکس")
+
     def test_unacknowledged_upload_part_stops_send(self):
         class RejectingClient(FakeClient):
             async def invoke(self, method, params=None, *, kind="client", token=None):
