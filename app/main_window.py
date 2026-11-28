@@ -104,8 +104,9 @@ class MainWindow(QMainWindow):
         settings_row.addWidget(self.delay)
         layout.addLayout(settings_row)
         consent_row = QHBoxLayout()
-        self.consent = QCheckBox("تأیید می‌کنم همه شماره‌های انتخاب‌شده رضایت دریافت این پیام را دارند و درخواست عدم دریافت نداده‌اند.")
-        consent_row.addWidget(self.consent); layout.addLayout(consent_row)
+        self.consent = QCheckBox("تأیید می‌کنم شماره‌های انتخاب‌شده رضایت دریافت این پیام را دارند و درخواست عدم دریافت نداده‌اند.")
+        self.mark_all_btn = QPushButton("علامت‌گذاری همه ردیف‌ها به‌عنوان رضایت‌دار")
+        consent_row.addWidget(self.consent); consent_row.addWidget(self.mark_all_btn); layout.addLayout(consent_row)
         actions = QHBoxLayout()
         self.send_btn = QPushButton("شروع ارسال")
         self.stop_btn = QPushButton("توقف ارسال"); self.stop_btn.setEnabled(False)
@@ -126,6 +127,7 @@ class MainWindow(QMainWindow):
         self.stop_btn.clicked.connect(self.stop_send)
         self.block_btn.clicked.connect(self.block_selected)
         self.log_btn.clicked.connect(self.show_log)
+        self.mark_all_btn.clicked.connect(self.mark_all_consented)
         self.refresh_account()
     def refresh_account(self):
         state = eitaa_client.account_status()
@@ -154,6 +156,12 @@ class MainWindow(QMainWindow):
             self.table.setItem(row, 2, consent)
             blocked = is_blocked(contact["phone"])
             self.table.setItem(row, 3, QTableWidgetItem("عدم ارسال" if blocked else "مجاز برای بررسی"))
+    def mark_all_consented(self):
+        if QMessageBox.question(self, "تأیید رضایت", "فقط در صورتی ادامه دهید که همه افراد این فهرست واقعاً با دریافت پیام موافقت کرده باشند. همه ردیف‌ها علامت‌گذاری شوند؟") != QMessageBox.Yes:
+            return
+        for row in range(self.table.rowCount()):
+            cell = self.table.item(row, 2)
+            if cell: cell.setCheckState(Qt.Checked)
     def clear_contacts(self):
         if self.worker and self.worker.isRunning(): return
         self.contacts = []; self.table.setRowCount(0); self.file_label.setText("فایلی انتخاب نشده است")
