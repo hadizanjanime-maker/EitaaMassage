@@ -1,8 +1,21 @@
 """Sequential, cancellable sender with conservative pacing."""
+import re
 import time
 from PySide6.QtCore import QThread, Signal
 from app import eitaa_client
 from app.storage import is_blocked, record_result
+
+def _safe_error_detail(error):
+    """Keep actionable provider diagnostics without persisting message bodies or phone numbers."""
+    detail = f"{type(error).__name__}: {error}"
+    detail = re.sub(
+        r"(?i)\b(authorization|token|imei|phone(?:_number)?)\s*[:=]\s*[^,;\s]+",
+        r"\1=[redacted]",
+        detail,
+    )
+    detail = re.sub(r"(?<!\d)(?:\+?98|0)?9\d{9}(?!\d)", "[شماره]", detail)
+    return detail[:500]
+
 
 class SendWorker(QThread):
     progress = Signal(int, int, str, str)
@@ -42,7 +55,7 @@ class SendWorker(QThread):
                 status = "ارسال پذیرفته شد"
             except Exception as exc:
                 failed += 1
-                record_result(phone, "failed", type(exc).__name__)
+                record_result(phone, "failed", _safe_error_detail(exc))
                 status = str(exc)[:240]
             self.progress.emit(index, total, phone, status)
             if index < total and not self._stop_requested:
