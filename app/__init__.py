@@ -1,0 +1,1 @@
+"""EitaaMassage desktop application."""

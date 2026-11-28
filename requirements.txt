@@ -1,0 +1,4 @@
+PySide6>=6.6,<7
+openpyxl>=3.1,<4
+keyring>=25,<27
+eitaa-cli @ https://github.com/MokhtariF1/eitaa-cli/archive/685a71e12d78cf58cb18074e08aad4c8e06981a0.zip
