@@ -162,6 +162,12 @@ class MainWindow(QMainWindow):
         for row in range(self.table.rowCount()):
             cell = self.table.item(row, 2)
             if cell: cell.setCheckState(Qt.Checked)
+    def mark_all_consented(self):
+        if QMessageBox.question(self, "تأیید رضایت", "فقط در صورتی ادامه دهید که همه افراد این فهرست واقعاً با دریافت پیام موافقت کرده باشند. همه ردیف‌ها علامت‌گذاری شوند؟") != QMessageBox.Yes:
+            return
+        for row in range(self.table.rowCount()):
+            cell = self.table.item(row, 2)
+            if cell: cell.setCheckState(Qt.Checked)
     def clear_contacts(self):
         if self.worker and self.worker.isRunning(): return
         self.contacts = []; self.table.setRowCount(0); self.file_label.setText("فایلی انتخاب نشده است")
