@@ -41,7 +41,7 @@ def unblock_number(phone):
 def record_result(phone, result, error_type=""):
     with connect() as db:
         db.execute("INSERT INTO send_log(sent_at,phone,result,error_type) VALUES (?,?,?,?)",
-                   (datetime.now(timezone.utc).isoformat(), phone, result, error_type[:100]))
+                   (datetime.now(timezone.utc).isoformat(), phone, result, error_type[:500]))
         db.commit()
 
 def recent_log(limit=200):
