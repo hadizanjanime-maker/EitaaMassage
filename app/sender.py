@@ -21,13 +21,14 @@ def _safe_error_detail(error):
 class SendWorker(QThread):
     progress = Signal(int, int, str, str)
     finished_summary = Signal(int, int, bool)
-    def __init__(self, contacts, message, attachment, signature, delay):
+    def __init__(self, contacts, message, attachment, signature, delay, send_as_photo=True):
         super().__init__()
         self.contacts = contacts
         self.message = message
         self.attachment = attachment
         self.signature = signature
         self.delay = max(10, int(delay))
+        self.send_as_photo = bool(send_as_photo)
         self._stop_requested = False
     def stop(self):
         self._stop_requested = True
@@ -48,7 +49,8 @@ class SendWorker(QThread):
                 continue
             try:
                 if self.attachment:
-                    eitaa_client.send_file(phone, self.attachment, caption, contact.get("name", ""))
+                    eitaa_client.send_file(phone, self.attachment, caption, contact.get("name", ""),
+                                           as_document=not self.send_as_photo)
                 else:
                     eitaa_client.send_text(phone, body, contact.get("name", ""))
                 sent += 1
