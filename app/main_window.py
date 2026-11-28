@@ -85,9 +85,15 @@ class MainWindow(QMainWindow):
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.setAlternatingRowColors(True)
         layout.addWidget(self.table, 3)
-        layout.addWidget(QLabel("متن پیام"))
-        self.message = QTextEdit(); self.message.setPlaceholderText("متن پیام را وارد کنید…")
+        message_header = QHBoxLayout()
+        message_header.addWidget(QLabel("متن پیام"))
+        self.insert_name_btn = QPushButton("＋ افزودن نام مخاطب")
+        self.insert_name_btn.setToolTip("در محل مکان‌نما، متغیر {name} درج می‌شود و هنگام ارسال با نام هر مخاطب جایگزین خواهد شد.")
+        message_header.addStretch(); message_header.addWidget(self.insert_name_btn)
+        layout.addLayout(message_header)
+        self.message = QTextEdit(); self.message.setPlaceholderText("متن پیام را وارد کنید…\nبرای درج نام هر مخاطب از دکمه «افزودن نام مخاطب» استفاده کنید.")
         self.message.setMinimumHeight(95); layout.addWidget(self.message)
+        self.insert_name_btn.clicked.connect(self.insert_recipient_name)
         file_row = QHBoxLayout()
         self.file_btn = QPushButton("افزودن فایل یا تصویر (اختیاری)")
         self.remove_file_btn = QPushButton("حذف فایل")
@@ -132,6 +138,10 @@ class MainWindow(QMainWindow):
         self.log_btn.clicked.connect(self.show_log)
         self.mark_all_btn.clicked.connect(self.mark_all_consented)
         self.refresh_account()
+    def insert_recipient_name(self):
+        """Insert the per-recipient name placeholder at the message cursor."""
+        self.message.insertPlainText("{name}")
+        self.message.setFocus()
     def refresh_account(self):
         state = eitaa_client.account_status()
         self.account_label.setText("حساب متصل: " + display_phone(state["phone_number"]) if state["connected"] else "حساب ایتا متصل نیست")
