@@ -3,12 +3,8 @@ import re
 import time
 from PySide6.QtCore import QThread, Signal
 from app import eitaa_client
+from app.message_templates import personalize_message
 from app.storage import is_blocked, record_result
-
-
-def personalize_message(template, recipient_name):
-    """Replace the supported recipient-name token without retaining message content."""
-    return str(template or "").replace("{name}", str(recipient_name or "").strip())
 
 
 def _safe_error_detail(error):
