@@ -175,7 +175,7 @@ def send_file(phone, file_path, caption="", name=""):
     if not path.is_file() or path.stat().st_size <= 0: raise EitaaError("فایل انتخاب‌شده وجود ندارد یا خالی است.")
     # send_file handles image/video/document types through the pinned eitaa-cli media workflow.
     def action(client, peer):
-        return client.media.send_file(peer, path, caption=str(caption or ""), as_document=False)
+        return client.media.send_file(peer, path, caption=str(caption or ""),\n                                    as_document=path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"})
     result = _send(phone, name, action)
     message_id = result.get("id", "") if isinstance(result, dict) else ""
     return {"accepted": True, "message_id": str(message_id or "")}
