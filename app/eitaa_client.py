@@ -186,11 +186,19 @@ def send_file(phone, file_path, caption="", name=""):
     async def action(client, peer):
         # Keep the temporary file alive until the upload coroutine has finished.
         with tempfile.TemporaryDirectory(prefix="eitaamassage-upload-") as temp_dir:
-            upload_path = Path(temp_dir) / f"EitaaAttachment{_safe_upload_suffix(path)}"
+            # Mirror PixelRepair's verified media workaround exactly:
+            # stable short ASCII filename and document upload (not photo mode).
+            # Keep a matching extension for non-PDF attachments so MIME detection
+            # still reflects the actual file type.
+            suffix = _safe_upload_suffix(path)
+            if suffix == ".pdf":
+                upload_name = "PixelRepair-Receipt.pdf"
+            else:
+                upload_name = f"PixelRepair-File{suffix}"
+            upload_path = Path(temp_dir) / upload_name
             shutil.copyfile(path, upload_path)
             return await client.media.send_file(
-                peer, upload_path, caption=str(caption or ""),
-                as_document=upload_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+                peer, upload_path, caption=str(caption or ""), as_document=True
             )
     result = _send(phone, name, action)
     message_id = result.get("id", "") if isinstance(result, dict) else ""
