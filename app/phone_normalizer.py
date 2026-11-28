@@ -6,7 +6,7 @@ _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890
 def normalize_phone(value: object) -> str:
     """Return canonical E.164 digits (989xxxxxxxxx), or an empty string."""
     raw = str(value or "").translate(_DIGITS).strip()
-    digits = re.sub(r"\\D", "", raw)
+    digits = re.sub(r"\D", "", raw)
     if digits.startswith("0098"):
         digits = digits[2:]
     elif digits.startswith("098"):
@@ -17,7 +17,7 @@ def normalize_phone(value: object) -> str:
         digits = "98" + digits[1:]
     elif len(digits) == 10 and digits.startswith("9"):
         digits = "98" + digits
-    if len(digits) == 12 and digits.startswith("989") and digits[3].isdigit():
+    if len(digits) == 12 and digits.startswith("989"):
         return digits
     return ""
 
