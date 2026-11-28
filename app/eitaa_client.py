@@ -196,4 +196,3 @@ def send_file(phone, file_path, caption="", name=""):
     message_id = result.get("id", "") if isinstance(result, dict) else ""
     return {"accepted": True, "message_id": str(message_id or "")}
 
-"
