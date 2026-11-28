@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import sys
 import uuid
+import tempfile
 from pathlib import Path
 from app.storage import data_dir
 from app.phone_normalizer import normalize_phone
@@ -46,7 +47,7 @@ def _library():
 def _client(token="", phone="", imei=""):
     EitaaClient, EitaaSettings, SessionProfile, generate_imei = _library()
     # The library's default JSON session store is deliberately not used.
-    client = EitaaClient(EitaaSettings(session_file=data_dir() / "unused-session.json"))
+    client = EitaaClient(EitaaSettings(session_file=Path(tempfile.gettempdir()) / f"eitaamassage-unused-{uuid.uuid4().hex}.json"))
     client.profile = SessionProfile(name="eitaamassage", phone_number=phone,
                                     token=token, imei=imei or generate_imei())
     return client
@@ -58,8 +59,10 @@ def _run(coro):
     raise EitaaError("عملیات ایتا از داخل حلقه ناهمگام دیگری قابل اجرا نیست.")
 
 def request_login_code(phone_number):
-    phone = normalize_phone(phone_number)
-    if not phone: raise EitaaError("شماره همراه حساب ایتا معتبر نیست.")
+    canonical = normalize_phone(phone_number)
+    if not canonical: raise EitaaError("شماره همراه حساب ایتا معتبر نیست.")
+    # PixelRepair requests the login challenge using the local 09… format.
+    phone = "0" + canonical[2:]
     async def op():
         client = _client(phone=phone)
         try:
