@@ -92,8 +92,11 @@ class MainWindow(QMainWindow):
         self.file_btn = QPushButton("افزودن فایل یا تصویر (اختیاری)")
         self.remove_file_btn = QPushButton("حذف فایل")
         self.file_label_attachment = QLabel("فایلی انتخاب نشده است")
+        self.photo_mode = QCheckBox("ارسال تصاویر به‌صورت عکس (نمایش داخل پیام)")
+        self.photo_mode.setChecked(True)
         file_row.addWidget(self.file_btn); file_row.addWidget(self.remove_file_btn); file_row.addWidget(self.file_label_attachment, 1)
         layout.addLayout(file_row)
+        layout.addWidget(self.photo_mode)
         settings_row = QHBoxLayout()
         settings_row.addWidget(QLabel("امضای انتهای پیام:"))
         self.signature = QLineEdit(str(self.settings.get("signature", "")))
@@ -213,7 +216,8 @@ class MainWindow(QMainWindow):
             f"زمان تقریبی حداقل: {estimate//60} دقیقه و {estimate%60} ثانیه.\nارسال متوقف‌پذیر است.") != QMessageBox.Yes: return
         self.settings = save_settings({"signature": self.signature.text(), "delay_seconds": self.delay.value()})
         self.worker = SendWorker(selected, self.message.toPlainText(), self.attachment,
-                                 self.settings["signature"], self.settings["delay_seconds"])
+                                 self.settings["signature"], self.settings["delay_seconds"],
+                                 send_as_photo=self.photo_mode.isChecked())
         self.worker.progress.connect(self.on_progress)
         self.worker.finished_summary.connect(self.on_finished)
         self.send_btn.setEnabled(False); self.stop_btn.setEnabled(True)
