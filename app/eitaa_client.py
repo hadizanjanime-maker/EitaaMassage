@@ -175,7 +175,7 @@ def send_text(phone, text, name=""):
 def _safe_upload_suffix(path: Path) -> str:
     """Keep a valid ASCII extension while removing risky original filename data."""
     suffix = path.suffix.lower()
-    return suffix if re.fullmatch(r"\\.[a-z0-9]{1,10}", suffix) else ".bin"
+    return suffix if re.fullmatch(r"\.[a-z0-9]{1,10}", suffix) else ".bin"
 
 def send_file(phone, file_path, caption="", name=""):
     path = Path(file_path).expanduser().resolve()
@@ -183,17 +183,17 @@ def send_file(phone, file_path, caption="", name=""):
     # Match PixelRepair's proven workaround: the Eitaa media gateway receives
     # a short ASCII basename, never a Persian/long/user-controlled filename.
     # Keep the original extension so eitaa-cli detects the correct MIME type.
-    def action(client, peer):
+    async def action(client, peer):
+        # Keep the temporary file alive until the upload coroutine has finished.
         with tempfile.TemporaryDirectory(prefix="eitaamassage-upload-") as temp_dir:
             upload_path = Path(temp_dir) / f"EitaaAttachment{_safe_upload_suffix(path)}"
             shutil.copyfile(path, upload_path)
-            return _run_media_send(client, peer, upload_path, caption)
+            return await client.media.send_file(
+                peer, upload_path, caption=str(caption or ""),
+                as_document=upload_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+            )
     result = _send(phone, name, action)
     message_id = result.get("id", "") if isinstance(result, dict) else ""
     return {"accepted": True, "message_id": str(message_id or "")}
 
-def _run_media_send(client, peer, upload_path, caption):
-    # action is awaited by _send's async operation; return the library coroutine.
-    return client.media.send_file(peer, upload_path, caption=str(caption or ""),
-                                  as_document=upload_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"})
 "
