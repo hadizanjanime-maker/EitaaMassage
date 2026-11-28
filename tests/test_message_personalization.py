@@ -1,6 +1,6 @@
 import unittest
 
-from app.sender import personalize_message
+from app.message_templates import personalize_message
 
 
 class MessagePersonalizationTests(unittest.TestCase):
