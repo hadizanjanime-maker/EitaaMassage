@@ -177,6 +177,65 @@ def _safe_upload_suffix(path: Path) -> str:
     suffix = path.suffix.lower()
     return suffix if re.fullmatch(r"\.[a-z0-9]{1,10}", suffix) else ".bin"
 
+
+# Eitaa's media gateway requires a dedicated upload envelope profile.
+# This is the same protocol correction used by PixelRepair's proven document path.
+_UPLOAD_METHODS = {"upload.saveFilePart", "upload.saveBigFilePart"}
+_UPLOAD_SEND_METHODS = _UPLOAD_METHODS | {"messages.sendMedia"}
+_UPLOAD_ENDPOINT = "https://alzheimer.eitaa.com/eitaa/"
+_UPLOAD_LAYER = 135
+_UPLOAD_ENVELOPE_FLAGS = 128
+
+def _require_upload_acknowledgements(client):
+    """Apply Eitaa's media upload profile and validate every part acknowledgement."""
+    original_invoke = client.invoke
+    settings = client.settings
+
+    async def checked_invoke(method, params=None, *, kind="client", token=None):
+        upload_call = method in _UPLOAD_SEND_METHODS
+        call_params = params
+
+        # Eitaa accepts peer/totalFileSize flags only on the first chunk.
+        # The pinned eitaa-cli currently repeats them on every chunk.
+        if method in _UPLOAD_METHODS and params is not None:
+            try:
+                part_number = int(params.get("file_part", 0))
+            except (TypeError, ValueError):
+                part_number = 0
+            if part_number > 0:
+                call_params = dict(params)
+                call_params.pop("peer", None)
+                call_params.pop("totalFileSize", None)
+
+        if upload_call:
+            previous_profile = (settings.endpoint, settings.layer, settings.flags)
+            settings.endpoint = _UPLOAD_ENDPOINT
+            settings.layer = _UPLOAD_LAYER
+            settings.flags = _UPLOAD_ENVELOPE_FLAGS
+            effective_kind = "upload"
+        else:
+            previous_profile = None
+            effective_kind = kind
+
+        try:
+            if token is None:
+                result = await original_invoke(method, call_params, kind=effective_kind)
+            else:
+                result = await original_invoke(
+                    method, call_params, kind=effective_kind, token=token
+                )
+        finally:
+            if previous_profile is not None:
+                settings.endpoint, settings.layer, settings.flags = previous_profile
+
+        if method in _UPLOAD_METHODS and result is not True:
+            raise EitaaError(
+                "سرور ایتا یکی از بخش‌های فایل را تأیید نکرد؛ ارسال نهایی متوقف شد."
+            )
+        return result
+
+    client.invoke = checked_invoke
+
 def send_file(phone, file_path, caption="", name=""):
     path = Path(file_path).expanduser().resolve()
     if not path.is_file() or path.stat().st_size <= 0: raise EitaaError("فایل انتخاب‌شده وجود ندارد یا خالی است.")
@@ -184,6 +243,9 @@ def send_file(phone, file_path, caption="", name=""):
     # a short ASCII basename, never a Persian/long/user-controlled filename.
     # Keep the original extension so eitaa-cli detects the correct MIME type.
     async def action(client, peer):
+        # Install Eitaa's required upload endpoint/envelope and per-part flags
+        # before MediaService invokes upload.saveFilePart / messages.sendMedia.
+        _require_upload_acknowledgements(client)
         # Keep the temporary file alive until the upload coroutine has finished.
         with tempfile.TemporaryDirectory(prefix="eitaamassage-upload-") as temp_dir:
             # Mirror PixelRepair's verified media workaround exactly:
