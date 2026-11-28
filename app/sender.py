@@ -6,6 +6,11 @@ from app import eitaa_client
 from app.storage import is_blocked, record_result
 
 
+def personalize_message(template, recipient_name):
+    """Replace the supported recipient-name token without retaining message content."""
+    return str(template or "").replace("{name}", str(recipient_name or "").strip())
+
+
 def _safe_error_detail(error):
     """Keep actionable provider diagnostics without persisting message bodies or phone numbers."""
     detail = f"{type(error).__name__}: {error}"
@@ -39,7 +44,6 @@ class SendWorker(QThread):
         signature = self.signature.strip()
         if signature:
             body = (body + "\n\n" + signature).strip()
-        caption = body
         for index, contact in enumerate(self.contacts, 1):
             if self._stop_requested: break
             phone = contact["phone"]
@@ -48,11 +52,13 @@ class SendWorker(QThread):
                 self.progress.emit(index, total, phone, "مسدود؛ ارسال نشد")
                 continue
             try:
+                recipient_name = contact.get("name", "")
+                personalized_body = personalize_message(body, recipient_name)
                 if self.attachment:
-                    eitaa_client.send_file(phone, self.attachment, caption, contact.get("name", ""),
+                    eitaa_client.send_file(phone, self.attachment, personalized_body, recipient_name,
                                            as_document=not self.send_as_photo)
                 else:
-                    eitaa_client.send_text(phone, body, contact.get("name", ""))
+                    eitaa_client.send_text(phone, personalized_body, recipient_name)
                 sent += 1
                 record_result(phone, "sent")
                 status = "ارسال پذیرفته شد"
