@@ -27,6 +27,10 @@ class FakeMedia:
 class FakeClient:
     def __init__(self):
         self.media = FakeMedia()
+        self.settings = SimpleNamespace(endpoint=None, layer=135, flags=32)
+
+    async def invoke(self, method, params=None, *, kind="client", token=None):
+        return True
 
 
 class EitaaUploadFilenameTests(unittest.TestCase):
