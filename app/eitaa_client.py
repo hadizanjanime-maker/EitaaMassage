@@ -172,7 +172,8 @@ def send_text(phone, text, name=""):
     _send(phone, name, action)
     return {"accepted": True}
 
-def send_file(phone, file_path, caption="", name=""):
-    # Dedicated workflow is intentionally identical in structure to PixelRepair.
+def send_file(phone, file_path, caption="", name="", *, as_document=True):
+    # Dedicated upload workflow remains shared with PixelRepair; the media type
+    # determines whether Eitaa displays an image inline or as a downloadable file.
     from app.eitaa_document_delivery import send_document
-    return send_document(phone, file_path, caption, name)
+    return send_document(phone, file_path, caption, name, as_document=as_document)
