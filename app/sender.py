@@ -6,12 +6,6 @@ from app import eitaa_client
 from app.storage import is_blocked, record_result
 
 
-def _safe_error_summary(error):
-    """Keep technical failure details, never message bodies or raw phone numbers."""
-    detail = " ".join(str(error or "").split())
-    detail = re.sub(r"(?<!\\d)(?:\\+?98|0098|0)?9\\d{9}(?!\\d)", "[شماره]", detail)
-    return f"{type(error).__name__}: {detail}"[:100]
-
 def _safe_error_detail(error):
     """Keep actionable provider diagnostics without persisting message bodies or phone numbers."""
     detail = f"{type(error).__name__}: {error}"
