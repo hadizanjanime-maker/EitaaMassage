@@ -83,7 +83,7 @@ def require_upload_acknowledgements(client: Any) -> None:
     client.invoke = checked_invoke
 
 
-def send_document(phone: str, file_path: str | Path, caption: str = "", name: str = "") -> dict:
+def send_document(phone: str, file_path: str | Path, caption: str = "", name: str = "", *, as_document: bool = True) -> dict:
     mobile = eitaa_client.normalize_phone(phone)
     path = Path(file_path).expanduser().resolve()
     if not mobile:
@@ -116,7 +116,7 @@ def send_document(phone: str, file_path: str | Path, caption: str = "", name: st
                         "اندازه فایل موقت با فایل اصلی یکسان نیست؛ ارسال متوقف شد."
                     )
                 sent = await client.media.send_file(
-                    peer, upload_path, caption=str(caption or ""), as_document=True
+                    peer, upload_path, caption=str(caption or ""), as_document=as_document
                 )
             message_id = sent.get("id", "") if isinstance(sent, dict) else ""
             return {"accepted": True, "message_id": str(message_id or "")}
