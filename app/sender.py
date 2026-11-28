@@ -1,7 +1,6 @@
 """Sequential, cancellable sender with conservative pacing."""
 import re
 import time
-import re
 from PySide6.QtCore import QThread, Signal
 from app import eitaa_client
 from app.storage import is_blocked, record_result
