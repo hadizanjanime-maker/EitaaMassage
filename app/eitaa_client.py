@@ -1,6 +1,8 @@
 """Personal Eitaa account client, following PixelRepair's pinned eitaa-cli flow."""
 from __future__ import annotations
 import asyncio
+import re
+import shutil
 import sys
 import uuid
 import tempfile
@@ -170,13 +172,28 @@ def send_text(phone, text, name=""):
     _send(phone, name, action)
     return {"accepted": True}
 
+def _safe_upload_suffix(path: Path) -> str:
+    """Keep a valid ASCII extension while removing risky original filename data."""
+    suffix = path.suffix.lower()
+    return suffix if re.fullmatch(r"\\.[a-z0-9]{1,10}", suffix) else ".bin"
+
 def send_file(phone, file_path, caption="", name=""):
     path = Path(file_path).expanduser().resolve()
     if not path.is_file() or path.stat().st_size <= 0: raise EitaaError("فایل انتخاب‌شده وجود ندارد یا خالی است.")
-    # send_file handles image/video/document types through the pinned eitaa-cli media workflow.
+    # Match PixelRepair's proven workaround: the Eitaa media gateway receives
+    # a short ASCII basename, never a Persian/long/user-controlled filename.
+    # Keep the original extension so eitaa-cli detects the correct MIME type.
     def action(client, peer):
-        return client.media.send_file(peer, path, caption=str(caption or ""),
-                                    as_document=path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"})
+        with tempfile.TemporaryDirectory(prefix="eitaamassage-upload-") as temp_dir:
+            upload_path = Path(temp_dir) / f"EitaaAttachment{_safe_upload_suffix(path)}"
+            shutil.copyfile(path, upload_path)
+            return _run_media_send(client, peer, upload_path, caption)
     result = _send(phone, name, action)
     message_id = result.get("id", "") if isinstance(result, dict) else ""
     return {"accepted": True, "message_id": str(message_id or "")}
+
+def _run_media_send(client, peer, upload_path, caption):
+    # action is awaited by _send's async operation; return the library coroutine.
+    return client.media.send_file(peer, upload_path, caption=str(caption or ""),
+                                  as_document=upload_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".gif"})
+"
