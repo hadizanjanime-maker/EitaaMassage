@@ -48,7 +48,7 @@ class EitaaUploadFilenameTests(unittest.TestCase):
 
         self.assertEqual(result["message_id"], "123")
         self.assertTrue(client.media.observed["exists_during_upload"])
-        self.assertEqual(client.media.observed["name"], "EitaaAttachment.pdf")
+        self.assertEqual(client.media.observed["name"], "PixelRepair-Receipt.pdf")
         self.assertTrue(client.media.observed["name"].isascii())
         self.assertEqual(client.media.observed["content"], payload)
         self.assertEqual(client.media.observed["caption"], "متن همراه رسید")
